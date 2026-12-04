@@ -151,7 +151,7 @@ const natural=(a,b)=>a.localeCompare(b,undefined,{numeric:true});   // เรี
 const TY=[{n:"Pressure transmitter",s:"PT",c:"--c1"},{n:"Pressure switch",s:"PS",c:"--c2"},{n:"Level",s:"LT",c:"--c3"},{n:"Temp",s:"TT",c:"--c4"}];
 const ST={over:"Pending",soon:"ใกล้ครบกำหนด",ok:"Completed",none:"ไม่มีกำหนด"};
 const now=new Date();now.setHours(0,0,0,0);
-const st={loc:"",plant:"",type:-1,view:"dashboard",q:"",pty:-1,date:null,dd:null,year:new Date().getFullYear(),pane:"both"};
+const st={plant:"",type:-1,view:"dashboard",q:"",pty:-1,date:null,dd:null,year:new Date().getFullYear(),pane:"both"};
 let PLANS=[],IDX={};
 const PTY=[{n:"Pressure transmitter",s:"PT"},{n:"Pressure switch",s:"PSL"},{n:"Temp",s:"TEMP"}];
 const VIEWS=["dashboard","plan","equipment"];
@@ -160,31 +160,22 @@ const $=s=>document.querySelector(s);
 const fmt=i=>i?new Date(i+"T00:00:00").toLocaleDateString("th-TH-u-ca-gregory",{day:"numeric",month:"short",year:"numeric"}):"–";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function status(r){if(!r.nx)return"none";const d=(new Date(r.nx+"T00:00:00")-now)/864e5;return d<0?"over":d<=30?"soon":"ok"}
-// ===== ตำแหน่ง: ชื่อที่ต่างกันแค่ตัวพิมพ์ใหญ่เล็กหรือเว้นวรรค นับเป็นตำแหน่งเดียวกัน =====
-const locKey=v=>String(v??"").normalize("NFC").toLowerCase().replace(/\s*([:,])\s*/g,"$1").replace(/\s+/g," ").trim();
-const inSel=(p,lo)=>(!st.plant||p===st.plant)&&(!st.loc||locKey(lo)===st.loc);
-// รายชื่อตำแหน่งของสถานที่ สร้างจากข้อมูลจริง ; ชื่อที่แสดงใช้แบบที่พบบ่อยที่สุด
-function locations(p){
- const m=new Map();
- DATA.forEach(r=>{const k=locKey(r.lo);if(r.p!==p||!k)return;const x=m.get(k)||{k,n:0,names:{}},s=String(r.lo).trim();x.n++;x.names[s]=(x.names[s]||0)+1;m.set(k,x)});
- return[...m.values()].map(x=>({k:x.k,n:x.n,name:Object.keys(x.names).sort((a,b)=>x.names[b]-x.names[a])[0]})).sort((a,b)=>natural(a.k,b.k));
-}
-const sel=()=>DATA.filter(r=>inSel(r.p,r.lo)&&(st.type<0||r.t===st.type));
+const sel=()=>DATA.filter(r=>(!st.plant||r.p===st.plant)&&(st.type<0||r.t===st.type));
 const cnt=(a,f)=>a.reduce((m,r)=>(m[f(r)]=(m[f(r)]||0)+1,m),{});
 const chip=s=>`<span class="chip ${s}">${ST[s]}</span>`;
 const dueText=r=>{if(!r.nx)return"–";const d=Math.round((new Date(r.nx+"T00:00:00")-now)/864e5);return d<0?`เกิน ${-d} วัน`:`อีก ${d} วัน`};
-// ===== รายการพื้นที่ในช่องค้นหา : สร้างจากข้อมูลจริง ; หน้ารายการอุปกรณ์เลือกถึงตำแหน่งได้ =====
+// ===== รายการพื้นที่ในช่องค้นหา : สร้างจากข้อมูลจริง ; ทุกหน้าแสดงเฉพาะสถานที่ =====
 function pickList(q){
  const w=q.toLowerCase().split(/\s+/).filter(Boolean),ok=s=>w.every(x=>s.toLowerCase().includes(x));
- const items=[{p:"",l:"",n:"ทุกพื้นที่",c:DATA.length}];
- PL.forEach(p=>{items.push({p,l:"",n:p,c:DATA.filter(r=>r.p===p).length})});
- return items.filter(x=>ok(x.n)).map(x=>`<button aria-pressed="${st.plant===x.p&&st.loc===x.l}" data-ap="${esc(x.p)}" data-al="${esc(x.l)}"><span>${esc(x.n)}</span><small>${x.c} ตัว</small></button>`).join("")||'<div class="nil">ไม่พบพื้นที่</div>';
+ const items=[{p:"",n:"ทุกพื้นที่",c:DATA.length}];
+ PL.forEach(p=>{items.push({p,n:p,c:DATA.filter(r=>r.p===p).length})});
+ return items.filter(x=>ok(x.n)).map(x=>`<button aria-pressed="${st.plant===x.p}" data-ap="${esc(x.p)}"><span>${esc(x.n)}</span><small>${x.c} ตัว</small></button>`).join("")||'<div class="nil">ไม่พบพื้นที่</div>';
 }
 function closePick(){const p=$("#ppanel");if(p){p.hidden=true;$("#pbtn").setAttribute("aria-expanded","false")}}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#ppanel")&&!$("#ppanel").hidden){closePick();$("#pbtn").focus()}});
 function tabs(){
  $("#today").textContent="วันนี้ "+fmt(now.toLocaleDateString("sv"));
- const cur0=st.plant?st.plant+(st.loc?" · "+(locations(st.plant).find(x=>x.k===st.loc)?.name??st.loc):""):"ทุกพื้นที่";
+ const cur0=st.plant||"ทุกพื้นที่";
  $("#plants").innerHTML=`<button class="pbtn" id="pbtn" aria-expanded="false" aria-controls="ppanel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>${esc(cur0)}</span>▾</button><div class="ppanel" id="ppanel" hidden><input class="search" id="pq" type="search" placeholder="ค้นหาพื้นที่" aria-label="ค้นหาพื้นที่"><div class="plist" id="plist"></div></div>`;
  $("#pq").oninput=e=>{$("#plist").innerHTML=pickList(e.target.value)};
  $("#pq").onkeydown=e=>{if(e.key==="Enter"){const b=$("#plist button");if(b)b.click()}};
@@ -229,7 +220,7 @@ function plan(){
  if(!st.date||!ds.includes(st.date))st.date=pickDate();
  const d=st.date,i=ds.indexOf(d),T=todayIso();
  const per=PL.map(p=>({p,all:planItems(d,p)}));
- const shown=per.filter(x=>!st.plant||x.p===st.plant).map(x=>({...x,items:x.all.filter(it=>(st.pty<0||it.ty===st.pty)&&inSel(x.p,it.r?.lo??it.lo))}));
+ const shown=per.filter(x=>!st.plant||x.p===st.plant).map(x=>({...x,items:x.all.filter(it=>st.pty<0||it.ty===st.pty)}));
  const all=shown.flatMap(x=>x.items),done=all.filter(x=>x.done).length,pend=all.length-done,pct=all.length?Math.round(done/all.length*100):0;
  const cnt=(arr,ty)=>arr.filter(x=>x.ty===ty).length;
  const strip=ds.map(x=>{const n=PLANS.filter(y=>y.date===x).reduce((a,y)=>a+y.items.length,0);return`<button class="dchip${x===T?" today":""}" aria-pressed="${x===d}" data-d="${x}">${shortDate(x)}<small>${n} รายการ</small></button>`}).join("");
@@ -277,8 +268,8 @@ function lists(items,off,L){return PTY.map((t,k)=>{
  return`<section class="card"><h2>${t.n}<small>ทำแล้ว ${dn}/${all.length}</small></h2>`+(all.length?all.map(x=>`<div class="lrow"><i class="dot" style="background:${dot[x.s]}"></i><b>${esc(x.tg||"–")}</b><span>${esc(x.d||"–")}</span><span class="m">${L?"":x.p+" · "}${esc(x.lo||"")}</span><span class="chip ${cls[x.s]}">${lab[x.s]}</span></div>`).join(""):'<div class="nil">ไม่มีรายการ</div>')+"</section>"}).join("")}
 function daily(){
  const d=st.dd,T=todayIso(),L=st.plant;
- const items=PL.filter(p=>!L||p===L).flatMap(p=>planItems(d,p).map(it=>({...it,p}))).filter(it=>inSel(it.p,it.r?.lo??it.lo));
- const doneD=DATA.filter(r=>r.in===d&&inSel(r.p,r.lo)),tags=new Set(items.map(it=>it.p+"|"+it.tg)),off=doneD.filter(r=>!tags.has(r.p+"|"+r.tg)),inPlan=doneD.length-off.length;
+ const items=PL.filter(p=>!L||p===L).flatMap(p=>planItems(d,p).map(it=>({...it,p})));
+ const doneD=DATA.filter(r=>r.in===d&&(!L||r.p===L)),tags=new Set(items.map(it=>it.p+"|"+it.tg)),off=doneD.filter(r=>!tags.has(r.p+"|"+r.tg)),inPlan=doneD.length-off.length;
  const pd=items.filter(it=>it.done).length,f=items.length?pd/items.length:0;
  const comp=PTY.map((t,k)=>({n:t.s,v:items.filter(it=>it.ty===k).length,c:TYC[k]}));
  return`<div class="dcol"><section class="card"><div class="ptitle"><h2>Daily</h2><small>${longDate(d)}${d===T?" · วันนี้":""}</small>
@@ -295,7 +286,7 @@ function heat(y){
  return`<div class="hm"><div class="hmm" style="grid-template-columns:repeat(${cols},1fr)">${mon}</div><div class="heat" style="grid-template-columns:repeat(${cols},1fr)">${cells}</div></div><div class="legend"><span>น้อย</span>${[0,1,2,3,4].map(l=>`<i class="hc l${l}" style="width:11px;height:11px;border-radius:2px;display:inline-block;margin:0"></i>`).join("")}<span>มาก</span><span><i class="hc pl" style="width:11px;height:11px;border-radius:2px;display:inline-block;margin:0 5px 0 10px"></i>วันที่มีแผน</span></div>`}
 function yearly(){
  const y=st.year,ys=String(y),done=r=>r.in&&r.in.startsWith(ys),need=r=>done(r)||(r.nx&&r.nx<=ys+"-12-31");
- const rows=PL.filter(p=>!st.plant||p===st.plant).map(p=>{const a=DATA.filter(r=>r.p===p&&inSel(r.p,r.lo)&&need(r)),n=a.length,dn=a.filter(done).length;return{p,n,dn,pct:n?Math.round(dn/n*100):0}}),N=rows.reduce((a,x)=>a+x.n,0),D=rows.reduce((a,x)=>a+x.dn,0);
+ const rows=PL.filter(p=>!st.plant||p===st.plant).map(p=>{const a=DATA.filter(r=>r.p===p&&need(r)),n=a.length,dn=a.filter(done).length;return{p,n,dn,pct:n?Math.round(dn/n*100):0}}),N=rows.reduce((a,x)=>a+x.n,0),D=rows.reduce((a,x)=>a+x.dn,0);
  const yrs=[...new Set(DATA.filter(r=>r.in).map(r=>+r.in.slice(0,4)).concat(new Date().getFullYear()))].sort((a,b)=>b-a);
  return`<div class="dcol"><section class="card"><div class="ptitle"><h2>Yearly</h2><div class="sel"><label>ปี<select id="ysel">${yrs.map(v=>`<option${v===y?" selected":""}>${v}</option>`).join("")}</select></label></div></div>
  <div class="rb" style="margin-top:14px"><div class="t">ความคืบหน้ารายปี ${y}</div><div class="s">ทำแล้ว ${D} จาก ${N} รายการที่ต้องทำภายในปี</div>${ring(N?D/N:0,(N?Math.round(D/N*100):0)+"%","var(--green)")}</div></section>
@@ -317,8 +308,7 @@ function go(v){st.view=v;history.replaceState(null,"","#"+v);render()}
 document.addEventListener("click",e=>{if(!e.target.closest("#plants"))closePick();
  const b=e.target.closest("button,tr.pl");if(!b)return;
  if(b.id==="pbtn"){const p=$("#ppanel");if(!p.hidden)return closePick();p.hidden=false;b.setAttribute("aria-expanded","true");$("#pq").value="";$("#plist").innerHTML=pickList("");$("#pq").focus();return}
- if(b.dataset.ap!==undefined){st.plant=b.dataset.ap;st.loc=b.dataset.al;return render()}
- if(b.dataset.p!==undefined)st.loc="";
+ if(b.dataset.ap!==undefined){st.plant=b.dataset.ap;return render()}
  if(b.dataset.p!==undefined)st.plant=b.dataset.p;else if(b.dataset.t!==undefined)st.type=+b.dataset.t;else if(b.dataset.pt!==undefined)st.pty=+b.dataset.pt;else if(b.dataset.d)st.date=b.dataset.d;
  else if(b.dataset.pane)st.pane=b.dataset.pane;
  else if(b.dataset.dd)st.dd=new Date(new Date(st.dd+"T00:00:00Z").getTime()+864e5*(+b.dataset.dd)).toISOString().slice(0,10);
@@ -326,13 +316,13 @@ document.addEventListener("click",e=>{if(!e.target.closest("#plants"))closePick(
  else if(b.dataset.nav){const ds=dates(),i=ds.indexOf(st.date);st.date=b.dataset.nav==="prev"?ds[Math.max(0,i-1)]:b.dataset.nav==="next"?ds[Math.min(ds.length-1,i+1)]:pickDate()}
  else if(b.dataset.go)return go(b.dataset.go);else if(b.id.startsWith("nav-"))return go(b.id.slice(4));else return;
  render()});
-document.addEventListener("change",e=>{const t=e.target;if(t.id==="dd"&&t.value)st.dd=t.value;else if(t.id==="dloc"){st.plant=t.value;st.loc=""}else if(t.id==="ysel")st.year=+t.value;else return;render()});
+document.addEventListener("change",e=>{const t=e.target;if(t.id==="dd"&&t.value)st.dd=t.value;else if(t.id==="dloc")st.plant=t.value;else if(t.id==="ysel")st.year=+t.value;else return;render()});
 addEventListener("hashchange",()=>{st.view=viewFromHash();render()});
 window.boot=(rows,plans,plants)=>{DATA=rows;DATA.forEach(r=>r.s=status(r));IDX={};DATA.forEach(r=>{if(r.tg)IDX[r.p+"|"+r.tg]=r});PLANS=plans||[];
  // รวมรายชื่อสถานที่จากทุกแหล่ง: รายชื่อใน Firestore + ที่พบในข้อมูลอุปกรณ์ + ที่พบในแผน
  PL=[...new Set([...(plants||[]),...DATA.map(r=>r.p),...PLANS.map(x=>x.p)].filter(Boolean))].sort(natural);
  if(!PL.length)PL=["NPP3","NPP4","NPP5","NPP6","NPP7"];
- if(st.plant&&!PL.includes(st.plant))st.plant="";if(!st.plant||!locations(st.plant).some(x=>x.k===st.loc))st.loc="";
+ if(st.plant&&!PL.includes(st.plant))st.plant="";
  st.date=null;st.dd=todayIso();st.view=viewFromHash();render()};
 </script>
 <script type="module">
