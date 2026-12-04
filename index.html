@@ -113,24 +113,11 @@ details.pc summary small{font-weight:400;color:var(--mute)}details.pc summary .b
 @media (max-width:980px){.prow{grid-template-columns:28px 1fr 84px}.prow>:nth-child(4),.prow>:nth-child(5){display:none}}
 @media (max-width:980px){.shell{grid-template-columns:1fr;padding:14px}.rail{flex-direction:row;justify-self:start}.s3,.s4,.s5,.s6,.s7,.s8{grid-column:span 12}.row{grid-template-columns:80px 1fr 90px}.row>:nth-child(3),.row>:nth-child(5){display:none}body{padding:10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-/* ===== หน้าเลือกพื้นที่ + หน้ารายละเอียด ===== */
-.hero{display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px 0}
-.hero h2{margin:0;font-size:30px;text-align:center}.hero .search{max-width:640px;margin:0;background:var(--card);padding:14px 24px;font-size:16px}
-.link{border:0;background:none;text-decoration:underline;min-height:44px}
-.areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
-.acard{border:0;background:var(--card);border-radius:24px;padding:22px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:180px;min-width:0;overflow-wrap:anywhere;transition:transform .2s,box-shadow .2s}
-.acard:hover{transform:translateY(-4px);box-shadow:0 12px 26px rgba(0,0,0,.14)}
-.acard .nm{font-size:22px;font-weight:600}.acard .sm{color:var(--mute);font-size:13px}.acard .num{font-size:36px;font-weight:600;margin-top:auto}.acard .num small{font-size:15px;font-weight:400;color:var(--mute)}
-.dhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.dhead h2{margin:0;font-size:22px}
-@media (max-width:640px){.areas{grid-template-columns:1fr}.acard{min-height:0}}
-/* จอแคบ: หน้ารายละเอียดแสดงครบทุกช่องแบบเรียงซ้อน ไม่ต้องเลื่อนแนวนอน */
-@media (max-width:980px){#drows .row.head{display:none}#drows .row{min-width:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#drows .row>*{display:revert}#drows .row>.chip{display:inline-block;justify-self:start}}
 </style>
 </head>
 <body>
 <div class="shell">
 <nav class="rail" aria-label="เมนู">
-<button id="nav-home" title="เลือกพื้นที่" aria-label="เลือกพื้นที่"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg></button>
 <button id="nav-dashboard" title="แดชบอร์ด รายวัน/รายปี" aria-label="แดชบอร์ด"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button>
 <button id="nav-plan" title="แผนรายวัน" aria-label="แผนรายวัน"><svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M8 3.5v4M16 3.5v4M4 10.5h16M8.5 14.5l2 2 3.5-3.5"/></svg></button>
 <button id="nav-equipment" title="รายการอุปกรณ์" aria-label="รายการอุปกรณ์"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button>
@@ -152,11 +139,11 @@ const natural=(a,b)=>a.localeCompare(b,undefined,{numeric:true});   // เรี
 const TY=[{n:"Pressure transmitter",s:"PT",c:"--c1"},{n:"Pressure switch",s:"PS",c:"--c2"},{n:"Level",s:"LT",c:"--c3"},{n:"Temp",s:"TT",c:"--c4"}];
 const ST={over:"Pending",soon:"ใกล้ครบกำหนด",ok:"Completed",none:"ไม่มีกำหนด"};
 const now=new Date();now.setHours(0,0,0,0);
-const st={plant:"",type:-1,view:"home",loc:null,aq:"",dq:"",q:"",pty:-1,date:null,dd:null,year:new Date().getFullYear(),pane:"both"};
+const st={plant:"",type:-1,view:"dashboard",q:"",pty:-1,date:null,dd:null,year:new Date().getFullYear(),pane:"both"};
 let PLANS=[],IDX={};
 const PTY=[{n:"Pressure transmitter",s:"PT"},{n:"Pressure switch",s:"PSL"},{n:"Temp",s:"TEMP"}];
-const VIEWS=["home","dashboard","plan","equipment"];
-const viewFromHash=()=>{const h=location.hash.slice(1);return h==="area"&&st.plant?h:VIEWS.includes(h)?h:"home"};
+const VIEWS=["dashboard","plan","equipment"];
+const viewFromHash=()=>VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"dashboard";
 const $=s=>document.querySelector(s);
 const fmt=i=>i?new Date(i+"T00:00:00").toLocaleDateString("th-TH-u-ca-gregory",{day:"numeric",month:"short",year:"numeric"}):"–";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -168,7 +155,7 @@ const dueText=r=>{if(!r.nx)return"–";const d=Math.round((new Date(r.nx+"T00:00
 function tabs(){
  $("#today").textContent="วันนี้ "+fmt(now.toLocaleDateString("sv"));
  $("#plants").innerHTML=[["","ทั้งหมด"],...PL.map(p=>[p,p])].map(([v,l])=>`<button aria-pressed="${st.plant===v}" data-p="${v}">${l}</button>`).join("");
- $("#plants").hidden=$("#types").hidden=["home","area","dashboard"].includes(st.view);
+ $("#plants").hidden=$("#types").hidden=st.view==="dashboard";
  const isP=st.view==="plan",tl=isP?PTY:TY,cur=isP?st.pty:st.type;
  $("#types").innerHTML=[[-1,"ทุกชนิด"],...tl.map((t,i)=>[i,t.n])].map(([v,l])=>`<button aria-pressed="${cur===v}" ${isP?"data-pt":"data-t"}="${v}">${l}</button>`).join("");
  $("#nav-dashboard").ariaCurrent=0;
@@ -291,57 +278,10 @@ function equipment(){
   h+=`<div class="grp">${p} · ${t.n}<small>${g.length} รายการ</small></div>`+g.map(r=>`<div class="row"><b>${esc(r.tg||"–")}</b><span>${esc(r.d||"–")}</span><span>${esc(r.lo||"–")}</span><span>${r.mn??""}${r.mn!=null||r.mx!=null?"–":""}${r.mx??""} ${esc(r.u||"")}</span><span>${fmt(r.in)}</span><span>${fmt(r.nx)}<br><small>${dueText(r)}</small></span>${chip(r.s)}</div>`).join("")}));
  return h+(a.length?"":'<div class="empty">ไม่พบรายการ</div>')+"</div></section>";
 }
-// ===== หน้าเลือกพื้นที่ : สร้างการ์ดจากข้อมูลจริง เพิ่มสถานที่/ตำแหน่ง/อุปกรณ์ใหม่แล้วขึ้นเอง =====
-const locOf=r=>String(r.lo??"").trim();
-const words=q=>q.toLowerCase().split(/\s+/).filter(Boolean);
-const has=(text,q)=>words(q).every(w=>text.toLowerCase().includes(w));
-const pend=a=>a.filter(r=>r.s==="over").length;
-function acard(p,loc,a){
- const n=pend(a);
- return`<button class="acard" data-open="${esc(p)}"${loc===null?"":` data-loc="${esc(loc)}"`}><span class="nm">${esc(loc===null?p:loc||"ไม่ระบุตำแหน่ง")}</span><span class="sm">${loc===null?"สถานที่":esc(p)}</span><span class="num">${a.length} <small>ตัว</small></span><span class="chip ${n?"over":"ok"}">Pending ${n}</span></button>`;
-}
-function areaCards(){
- let h="";
- if(!words(st.aq).length)h=PL.map(p=>acard(p,null,DATA.filter(r=>r.p===p))).join("");
- else{
-  const m=new Map();
-  DATA.forEach(r=>{const k=JSON.stringify([r.p,locOf(r)]);if(!m.has(k))m.set(k,[]);m.get(k).push(r)});
-  h=PL.filter(p=>has(p,st.aq)).map(p=>acard(p,null,DATA.filter(r=>r.p===p))).join("")+
-   [...m].map(([k,a])=>[...JSON.parse(k),a]).filter(([p,l])=>l&&has(p+" "+l,st.aq))
-   .sort((x,y)=>natural(x[0],y[0])||natural(x[1],y[1])).map(x=>acard(...x)).join("");
- }
- return h||'<div class="empty">ไม่พบพื้นที่</div>';
-}
-function home(){
- return`<div class="hero"><h2>เลือกพื้นที่ที่ต้องการดู</h2><input class="search" id="aq" type="search" placeholder="ค้นหาพื้นที่ เช่น npp3 pump" aria-label="ค้นหาพื้นที่" value="${esc(st.aq)}"><button class="link" data-go="dashboard" data-all="1">ดูภาพรวมทุกสถานที่</button></div><div class="areas" id="areas">${areaCards()}</div>`;
-}
-// ===== หน้ารายละเอียดของพื้นที่ =====
-const inArea=()=>DATA.filter(r=>r.p===st.plant&&(st.loc===null||locOf(r)===st.loc));
-function areaRows(){
- const a=inArea().filter(r=>(st.type<0||r.t===st.type)&&has([r.tg,r.d,r.lo,r.mk,r.md,r.rm].join(" "),st.dq));
- if(!a.length)return'<div class="empty">ไม่พบรายการ</div>';
- let h=`<div class="scroll"><div class="row head"><span>Tag</span><span>รายละเอียด</span><span>ตำแหน่ง</span><span>ช่วงวัด</span><span>ทำล่าสุด</span><span>ครบกำหนด</span><span>สถานะ</span></div>`;
- TY.forEach((t,k)=>{const g=a.filter(r=>r.t===k);if(!g.length)return;
-  h+=`<div class="grp">${t.n}<small>${g.length} รายการ</small></div>`+g.map(r=>`<div class="row"><b>${esc(r.tg||"–")}</b><span>${esc(r.d||"–")}<br><small>${esc([r.mk,r.md,r.rm].filter(Boolean).join(" · "))}</small></span><span>${esc(r.lo||"–")}</span><span>${esc(r.mn??"")}${r.mn!=null||r.mx!=null?"–":""}${esc(r.mx??"")} ${esc(r.u||"")}</span><span>${fmt(r.in)}</span><span>${fmt(r.nx)}<br><small>${dueText(r)}</small></span>${chip(r.s)}</div>`).join("")});
- return h+"</div>";
-}
-function detail(){
- const all=DATA.filter(r=>r.p===st.plant),a=inArea();
- const locs=[...new Set(all.map(locOf))].sort(natural);
- const lb=[`<button aria-pressed="${st.loc===null}" data-pick="all">ทุกตำแหน่ง</button>`,...locs.map(l=>`<button aria-pressed="${st.loc===l}" data-pick="one" data-loc="${esc(l)}">${esc(l||"ไม่ระบุตำแหน่ง")}</button>`)].join("");
- const tb=[[-1,"ทุกชนิด"],...TY.map((t,i)=>[i,t.n])].map(([v,l])=>`<button aria-pressed="${st.type===v}" data-t="${v}">${l} ${v<0?a.length:a.filter(r=>r.t===v).length}</button>`).join("");
- return`<div class="dhead"><button class="btn" data-go="home" style="margin:0;background:var(--card)">‹ กลับ</button><h2>${esc(st.plant)}${st.loc===null?"":" · "+esc(st.loc||"ไม่ระบุตำแหน่ง")}</h2><span class="chip">${a.length} ตัว</span><span class="chip ${pend(a)?"over":"ok"}">Pending ${pend(a)}</span></div><div class="chips" role="group" aria-label="ตำแหน่ง">${lb}</div><div class="chips" role="group" aria-label="ชนิด">${tb}</div><section class="card"><input class="search" id="dq" type="search" placeholder="ค้นหา Tag, รายละเอียด, ยี่ห้อ" aria-label="ค้นหาอุปกรณ์" value="${esc(st.dq)}"><div id="drows">${areaRows()}</div></section>`;
-}
-function render(){tabs();$("#view").innerHTML=st.view==="home"?home():st.view==="area"?detail():st.view==="dashboard"?dash():st.view==="plan"?plan():equipment();
- // พิมพ์ค้นหาแล้ววาดใหม่เฉพาะผลลัพธ์
- if(st.view==="home")$("#aq").oninput=e=>{st.aq=e.target.value;$("#areas").innerHTML=areaCards()};
- if(st.view==="area")$("#dq").oninput=e=>{st.dq=e.target.value;$("#drows").innerHTML=areaRows()};
+function render(){tabs();$("#view").innerHTML=st.view==="dashboard"?dash():st.view==="plan"?plan():equipment();
  if(st.view==="equipment"){const q=$("#q");q.oninput=()=>{st.q=q.value;const p=q.selectionStart;render();const n=$("#q");n.focus();n.setSelectionRange(p,p)}}}
 function go(v){st.view=v;history.replaceState(null,"","#"+v);render()}
 document.addEventListener("click",e=>{const b=e.target.closest("button,tr.pl");if(!b)return;
- if(b.dataset.open!==undefined){st.plant=b.dataset.open;st.loc=b.dataset.loc??null;st.type=-1;st.dq="";window.scrollTo(0,0);return go("area")}
- if(b.dataset.pick){st.loc=b.dataset.pick==="all"?null:b.dataset.loc;return render()}
- if(b.dataset.all)st.plant="";
  if(b.dataset.p!==undefined)st.plant=b.dataset.p;else if(b.dataset.t!==undefined)st.type=+b.dataset.t;else if(b.dataset.pt!==undefined)st.pty=+b.dataset.pt;else if(b.dataset.d)st.date=b.dataset.d;
  else if(b.dataset.pane)st.pane=b.dataset.pane;
  else if(b.dataset.dd)st.dd=new Date(new Date(st.dd+"T00:00:00Z").getTime()+864e5*(+b.dataset.dd)).toISOString().slice(0,10);
@@ -356,7 +296,7 @@ window.boot=(rows,plans,plants)=>{DATA=rows;DATA.forEach(r=>r.s=status(r));IDX={
  PL=[...new Set([...(plants||[]),...DATA.map(r=>r.p),...PLANS.map(x=>x.p)].filter(Boolean))].sort(natural);
  if(!PL.length)PL=["NPP3","NPP4","NPP5","NPP6","NPP7"];
  if(st.plant&&!PL.includes(st.plant))st.plant="";
- st.date=null;st.dd=todayIso();st.view=viewFromHash();if(!st.plant&&st.view==="area")st.view="home";render()};
+ st.date=null;st.dd=todayIso();st.view=viewFromHash();render()};
 </script>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
